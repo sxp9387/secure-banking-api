@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: bank
+      POSTGRES_USER: bank_owner
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:?Run scripts/generate-env.sh first}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Run scripts/generate-env.sh first}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bank_owner -d bank"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # Not published to the host: only the API can reach the database.
+
+  api:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/bank
+      DATABASE_USER: bank_app
+      DATABASE_PASSWORD: ${APP_DB_PASSWORD}
+      SPRING_FLYWAY_USER: bank_owner
+      SPRING_FLYWAY_PASSWORD: ${OWNER_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Run scripts/generate-env.sh first}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?Run scripts/generate-env.sh first}
+      BLIND_INDEX_KEY: ${BLIND_INDEX_KEY:?Run scripts/generate-env.sh first}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  pgdata:
