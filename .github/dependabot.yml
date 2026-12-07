@@ -12,3 +12,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The project targets Java 17 LTS; move the runtime image deliberately, not automatically.
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
