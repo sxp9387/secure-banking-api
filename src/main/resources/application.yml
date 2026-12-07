@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: secure-banking-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/bank}
+    username: ${DATABASE_USER:bank_app}
+    password: ${DATABASE_PASSWORD:}
+  flyway:
+    # In docker-compose, SPRING_FLYWAY_USER/PASSWORD point migrations at the schema owner,
+    # while the app itself connects as a less-privileged role.
+    placeholders:
+      appRole: ${DATABASE_USER:bank_app}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+bank:
+  security:
+    jwt:
+      secret: ${JWT_SECRET:}
+      issuer: secure-banking-api
+      access-token-ttl: 15m
+      refresh-token-ttl: 7d
+    encryption-key: ${FIELD_ENCRYPTION_KEY:}
+    blind-index-key: ${BLIND_INDEX_KEY:}
+    lockout:
+      max-attempts: 5
+      duration: 15m
+  rate-limit:
+    auth:
+      capacity: 10
+      window: 1m
+    transfers:
+      capacity: 20
+      window: 1m
+    general:
+      capacity: 120
+      window: 1m
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}

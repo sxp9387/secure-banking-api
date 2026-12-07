@@ -1,0 +1,20 @@
+# Test-only keys, generated for this repository. Never reuse them anywhere else.
+bank:
+  security:
+    jwt:
+      secret: 0A0ikhWu2FFCRAIr1NssuLiWwfNU6IgHmEVE9VUUGuY=
+    encryption-key: 42Xf4BCFQPYCPjhmpfjU3iEqYcArSUANjNc1MZodUcs=
+    blind-index-key: fJjOqGBWBxGTF1y4R53nnuiaz3EvYY1K+oUKDD+JquY=
+  rate-limit:
+    auth:
+      capacity: 10000
+      window: 1m
+    transfers:
+      capacity: 10000
+      window: 1m
+    general:
+      capacity: 10000
+      window: 1m
+  admin:
+    email: admin@bank.test
+    password: admin-password-for-tests-only
