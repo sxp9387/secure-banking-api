@@ -14,6 +14,7 @@ import dev.sumitpaudel.bank.audit.AuditEntry;
 import dev.sumitpaudel.bank.audit.AuditService;
 import dev.sumitpaudel.bank.auth.CurrentUser;
 import dev.sumitpaudel.bank.transfer.TransferDtos.Direction;
+import dev.sumitpaudel.bank.transfer.TransferDtos.EntryType;
 import dev.sumitpaudel.bank.transfer.TransferDtos.StatementLine;
 import dev.sumitpaudel.bank.transfer.TransferDtos.TransferRequest;
 import dev.sumitpaudel.bank.transfer.TransferExecutor.TransferResult;
@@ -52,12 +53,13 @@ public class TransferService {
     @Transactional(readOnly = true)
     public Page<StatementLine> statement(CurrentUser user, UUID accountId, Pageable pageable) {
         Account account = accountService.getOwned(user, accountId);
-        return transfers.findByAccount(account.getId(), pageable).map(transfer -> new StatementLine(
-                transfer.getId(),
-                transfer.getFromAccountId().equals(account.getId()) ? Direction.DEBIT : Direction.CREDIT,
-                transfer.getAmount(),
-                transfer.getCurrency(),
-                transfer.getMemo(),
-                transfer.getCreatedAt()));
+        return transfers.findStatement(account.getId(), pageable).map(row -> new StatementLine(
+                row.getId(),
+                EntryType.valueOf(row.getType()),
+                Direction.valueOf(row.getDirection()),
+                row.getAmount(),
+                row.getCurrency(),
+                row.getMemo(),
+                row.getCreatedAt()));
     }
 }
