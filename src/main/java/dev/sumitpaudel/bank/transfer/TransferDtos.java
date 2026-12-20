@@ -30,6 +30,11 @@ public final class TransferDtos {
         CREDIT
     }
 
+    public enum EntryType {
+        TRANSFER,
+        DEPOSIT
+    }
+
     public record TransferResponse(UUID id, UUID fromAccountId, UUID toAccountId, BigDecimal amount,
             String currency, String memo, Instant createdAt) {
 
@@ -39,8 +44,8 @@ public final class TransferDtos {
         }
     }
 
-    /** A transfer as it appears on one account's statement. */
-    public record StatementLine(UUID transferId, Direction direction, BigDecimal amount, String currency, String memo,
+    /** A transfer or deposit as it appears on one account's statement. */
+    public record StatementLine(UUID id, EntryType type, Direction direction, BigDecimal amount, String currency, String memo,
             Instant createdAt) {
     }
 }

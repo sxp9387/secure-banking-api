@@ -51,6 +51,57 @@ class TransferIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    void statementListsDepositsAndTransfersNewestFirst() throws Exception {
+        Session alice = newCustomer();
+        Session bob = newCustomer();
+        OpenedAccount from = openAccount(alice);
+        OpenedAccount to = openAccount(bob);
+        deposit(from.id(), "1000.00");
+        deposit(to.id(), "5.00");
+        transfer(alice, newIdempotencyKey(), from.id(), to.number(), "250.75").andExpect(status().isCreated());
+
+        mvc.perform(authed(get("/api/accounts/" + from.id() + "/transfers"), alice))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].type").value("TRANSFER"))
+                .andExpect(jsonPath("$.content[0].direction").value("DEBIT"))
+                .andExpect(jsonPath("$.content[0].amount").value(250.75))
+                .andExpect(jsonPath("$.content[0].memo").value("rent"))
+                .andExpect(jsonPath("$.content[1].type").value("DEPOSIT"))
+                .andExpect(jsonPath("$.content[1].direction").value("CREDIT"))
+                .andExpect(jsonPath("$.content[1].amount").value(1000.00))
+                .andExpect(jsonPath("$.content[1].currency").value("USD"));
+
+        // Bob sees his own deposit and the incoming transfer, but none of Alice's deposits.
+        mvc.perform(authed(get("/api/accounts/" + to.id() + "/transfers"), bob))
+                .andExpect(jsonPath("$.page.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].type").value("TRANSFER"))
+                .andExpect(jsonPath("$.content[0].direction").value("CREDIT"))
+                .andExpect(jsonPath("$.content[1].type").value("DEPOSIT"))
+                .andExpect(jsonPath("$.content[1].amount").value(5.00));
+    }
+
+    @Test
+    void statementPagesAcrossDepositsAndTransfers() throws Exception {
+        Session alice = newCustomer();
+        OpenedAccount from = openAccount(alice);
+        OpenedAccount to = openAccount(newCustomer());
+        deposit(from.id(), "100.00");
+        transfer(alice, newIdempotencyKey(), from.id(), to.number(), "10.00").andExpect(status().isCreated());
+        deposit(from.id(), "20.00");
+
+        String path = "/api/accounts/" + from.id() + "/transfers?size=2";
+        mvc.perform(authed(get(path + "&page=0"), alice))
+                .andExpect(jsonPath("$.page.totalPages").value(2))
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].amount").value(20.00))
+                .andExpect(jsonPath("$.content[1].amount").value(10.00));
+        mvc.perform(authed(get(path + "&page=1"), alice))
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].amount").value(100.00));
+    }
+
+    @Test
     void rejectsOverdraftsWithoutChangingBalancesAndAuditsTheAttempt() throws Exception {
         Session alice = newCustomer();
         OpenedAccount from = openAccount(alice);

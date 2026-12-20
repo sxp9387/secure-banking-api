@@ -134,7 +134,7 @@ Requires JDK 17 and Docker (Testcontainers starts Postgres automatically):
 | GET | `/api/me` | customer | Profile (masked SSN) |
 | GET/POST | `/api/accounts` | customer | List or open accounts |
 | GET | `/api/accounts/{id}` | owner | Account details |
-| GET | `/api/accounts/{id}/transfers` | owner | Statement (paged) |
+| GET | `/api/accounts/{id}/transfers` | owner | Statement of transfers and deposits (paged) |
 | POST | `/api/transfers` | customer | Send money (`Idempotency-Key` required) |
 | GET | `/api/admin/accounts` | admin | All accounts (masked) |
 | POST | `/api/admin/accounts/{id}/deposits` | admin | Post a deposit |
